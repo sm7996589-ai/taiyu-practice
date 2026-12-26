@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>國語翻台語練習機（網頁版）</title>
+<meta name="description" content="國語常用句翻成道地台灣話，台語漢字顯示，按播放聽真台語發音，還有閃卡與測驗練習。免安裝，點開就能用。" />
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#052019; --bg2:#073026; --panel:#0a352a; --panel2:#0d4033;
+    --line:#1c5747; --ink:#f4ecd9; --muted:#a7c2b4; --gold:#e8b84b;
+    --gold-ink:#2a1d02; --good:#57d99a; --bad:#ff8a7a;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -120px, rgba(232,184,75,.16), transparent 60%),
+      radial-gradient(700px 500px at -160px 30%, rgba(46,160,120,.18), transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    min-height:100vh;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 28px);
+  }
+  .wrap{ max-width:880px; margin:0 auto; padding:26px 18px 10px; }
+  .serif{ font-family:"Songti TC","STSong","PMingLiU","Noto Serif TC",serif; }
+  h1{ margin:0; font-size:clamp(38px,9vw,58px); font-weight:900; letter-spacing:.04em; line-height:1.12; }
+  h1 .gold{ color:var(--gold); }
+  .sub{ margin:12px 0 0; color:var(--muted); font-size:16px; line-height:1.75; max-width:36em; }
+  .sub b{ color:var(--ink); }
+  /* tabs */
+  .tabs{
+    position:sticky; top:10px; z-index:20; display:flex; gap:6px; margin:24px 0 18px;
+    background:rgba(5,32,25,.88); backdrop-filter:blur(10px);
+    border:1px solid var(--line); border-radius:16px; padding:6px;
+  }
+  .tabs button{
+    flex:1; min-height:48px; border:0; border-radius:11px; cursor:pointer;
+    background:transparent; color:var(--muted); font:inherit; font-size:17px; font-weight:700;
+  }
+  .tabs button[aria-selected="true"]{ background:var(--gold); color:var(--gold-ink); }
+  section[hidden]{ display:none; }
+  /* search + chips */
+  .search{ position:relative; }
+  .search input{
+    width:100%; min-height:54px; border-radius:14px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font:inherit; font-size:17px;
+    padding:0 16px 0 48px; outline:none;
+  }
+  .search input:focus{ border-color:var(--gold); }
+  .search input::placeholder{ color:#7fa393; }
+  .search svg{ position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--muted); }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+  .chips button{
+    min-height:40px; padding:0 16px; border-radius:999px; cursor:pointer; font:inherit;
+    font-size:15px; font-weight:700; color:var(--muted);
+    background:transparent; border:1px solid var(--line);
+  }
+  .chips button[aria-pressed="true"]{ background:var(--panel2); color:var(--gold); border-color:var(--gold); }
+  .count{ color:var(--muted); font-size:14px; margin:12px 2px 10px; }
+  /* phrase cards */
+  .grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:720px){ .grid{ grid-template-columns:1fr 1fr; } }
+  .card{
+    background:linear-gradient(160deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:18px; padding:18px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .card .cat{ font-size:12px; font-weight:800; letter-spacing:.14em; color:var(--gold); }
+  .card .man{ color:var(--muted); font-size:15px; line-height:1.5; }
+  .card .tai{ font-size:26px; font-weight:900; line-height:1.35; letter-spacing:.02em; }
+  .card .row{ display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .play{
+    display:inline-flex; align-items:center; gap:8px; min-height:46px; padding:0 18px;
+    border-radius:999px; border:0; cursor:pointer; font:inherit; font-size:16px; font-weight:800;
+    background:var(--gold); color:var(--gold-ink);
+  }
+  .play.slow{ background:transparent; color:var(--gold); border:1px solid var(--gold); }
+  .play[disabled]{ opacity:.65; cursor:wait; }
+  .play svg{ flex:none; }
+  .empty{ text-align:center; color:var(--muted); padding:44px 16px; line-height:1.8; }
+  /* status */
+  #status{
+    min-height:24px; margin:14px 2px 0; font-size:15px; line-height:1.6; color:var(--gold);
+  }
+  /* flashcards */
+  .flash{
+    margin-top:6px; border:1px solid var(--line); border-radius:22px; cursor:pointer;
+    background:linear-gradient(160deg,var(--panel2),var(--panel));
+    min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:34px 24px; gap:14px; width:100%; color:var(--ink); font:inherit;
+  }
+  .flash .cat{ font-size:13px; font-weight:800; letter-spacing:.16em; color:var(--gold); }
+  .flash .q{ font-size:clamp(26px,6.5vw,36px); font-weight:900; line-height:1.4; }
+  .flash .hint{ color:var(--muted); font-size:15px; }
+  .flash .a{ font-size:clamp(30px,7.5vw,42px); font-weight:900; color:var(--gold); line-height:1.4; }
+  .controls{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .controls button, .bigbtn{
+    flex:1 1 auto; min-height:52px; padding:0 18px; border-radius:14px; cursor:pointer;
+    font:inherit; font-size:16px; font-weight:800;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+  }
+  .controls button.primary, .bigbtn{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+  .progress{ height:8px; border-radius:99px; background:var(--panel); border:1px solid var(--line); overflow:hidden; margin-top:16px; }
+  .progress i{ display:block; height:100%; background:var(--gold); width:0; transition:width .3s; }
+  .meta{ display:flex; justify-content:space-between; color:var(--muted); font-size:14px; margin-top:8px; }
+  /* quiz */
+  .quizcard{
+    border:1px solid var(--line); border-radius:22px; padding:26px 22px;
+    background:linear-gradient(160deg,var(--panel2),var(--panel));
+  }
+  .quizcard .cat{ font-size:13px; font-weight:800; letter-spacing:.16em; color:var(--gold); }
+  .quizcard .q{ font-size:clamp(24px,6vw,32px); font-weight:900; margin:10px 0 4px; line-height:1.45; }
+  .quizcard .ask{ color:var(--muted); margin:0 0 18px; }
+  .opts{ display:grid; gap:10px; }
+  @media (min-width:720px){ .opts{ grid-template-columns:1fr 1fr; } }
+  .opts button{
+    min-height:58px; text-align:left; padding:12px 16px; border-radius:14px; cursor:pointer;
+    font:inherit; font-size:20px; font-weight:800; color:var(--ink);
+    background:rgba(5,32,25,.45); border:1px solid var(--line);
+  }
+  .opts button.right{ border-color:var(--good); color:var(--good); }
+  .opts button.wrong{ border-color:var(--bad); color:var(--bad); }
+  .opts button[disabled]{ cursor:default; opacity:.92; }
+  #quizFeedback{ min-height:28px; margin:16px 2px 0; font-size:17px; font-weight:700; line-height:1.6; }
+  /* footer notes */
+  .notes{ margin-top:34px; display:grid; gap:12px; }
+  @media (min-width:720px){ .notes{ grid-template-columns:1fr 1fr; } }
+  .note{ border:1px solid var(--line); border-radius:18px; padding:18px; background:rgba(10,53,42,.55); }
+  .note h2{ margin:0 0 8px; font-size:17px; }
+  .note p, .note li{ color:var(--muted); font-size:15px; line-height:1.8; }
+  .note p{ margin:0; }
+  .note ol{ margin:0; padding-left:22px; }
+  .note a{ color:var(--gold); }
+  @media (prefers-reduced-motion: reduce){ .progress i{ transition:none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1 class="serif">國語翻<span class="gold">台語</span></h1>
+  <p class="sub">常用句整句改寫成<b>道地的台灣話</b>，直接用台語漢字，不用羅馬拼音。按<b>台語播放</b>，聽的是真台語發音，不是國語唸漢字。</p>
+
+  <div class="tabs" role="tablist" aria-label="練習方式">
+    <button role="tab" id="tab-list" aria-selected="true" data-tab="list">常用句</button>
+    <button role="tab" id="tab-flash" aria-selected="false" data-tab="flash">閃卡練習</button>
+    <button role="tab" id="tab-quiz" aria-selected="false" data-tab="quiz">測驗</button>
+  </div>
+
+  <!-- 常用句 -->
+  <section id="panel-list" aria-labelledby="tab-list">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="searchInput" type="search" placeholder="打國語關鍵字找句子，例如：吃飽、多少錢、廁所" aria-label="搜尋常用句" />
+    </div>
+    <div class="chips" id="catChips" aria-label="分類"></div>
+    <p class="count" id="listCount"></p>
+    <div class="grid" id="phraseGrid"></div>
+    <div class="empty" id="listEmpty" hidden>找不到這一句。<br>換個關鍵字，或點上面的分類看看。</div>
+  </section>
+
+  <!-- 閃卡 -->
+  <section id="panel-flash" aria-labelledby="tab-flash" hidden>
+    <div class="chips" id="flashChips" aria-label="閃卡分類"></div>
+    <button class="flash" id="flashCard" aria-label="閃卡，點一下看台語答案"></button>
+    <div class="controls">
+      <button id="flashPrev">上一張</button>
+      <button id="flashPlay" class="primary">台語播放</button>
+      <button id="flashSlow">慢速播放</button>
+      <button id="flashNext">下一張</button>
+      <button id="flashShuffle">洗牌重來</button>
+    </div>
+    <div class="progress"><i id="flashBar"></i></div>
+    <div class="meta"><span id="flashPos"></span><span>點卡片看答案，再按播放跟著唸</span></div>
+  </section>
+
+  <!-- 測驗 -->
+  <section id="panel-quiz" aria-labelledby="tab-quiz" hidden>
+    <div class="chips" id="quizChips" aria-label="測驗分類"></div>
+    <div class="quizcard">
+      <div class="cat" id="quizCat"></div>
+      <div class="q" id="quizQ"></div>
+      <p class="ask">這句台語怎麼說？</p>
+      <div class="opts" id="quizOpts"></div>
+      <p id="quizFeedback" aria-live="polite"></p>
+      <div class="controls">
+        <button id="quizPlay" class="primary" hidden>聽正確台語</button>
+        <button id="quizNext" hidden>下一題</button>
+      </div>
+    </div>
+    <div class="meta"><span id="quizScore"></span><span id="quizStreak"></span></div>
+  </section>
+
+  <p id="status" aria-live="polite"></p>
+
+  <div class="notes">
+    <div class="note">
+      <h2>語音播放說明</h2>
+      <p>台語語音由<a href="https://ithuan.tw/" target="_blank" rel="noopener">意傳科技</a>「媠聲」免費展示服務合成。<b>每分鐘限量合成</b>，如果按了播不出來，等一下再按一次就好；同一句重播會比較快。正式或商用使用請洽意傳科技授權。</p>
+    </div>
+    <div class="note">
+      <h2>加到手機桌面，像 App 一樣用</h2>
+      <ol>
+        <li>iPhone：用 Safari 打開這一頁 → 分享 → 加入主畫面。</li>
+        <li>Android：用 Chrome 打開 → 選單 → 加到主畫面。</li>
+        <li>桌面就會有圖示，點開直接用，不用安裝。</li>
+      </ol>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* 常用句庫：國語 → 道地台語漢字。k 為合成語音內部用的標音，畫面不顯示。 */
+var PHRASES = [{"c":"日常招呼","m":"你好嗎？","t":"你好無？","k":"lí hó-bô?"},{"c":"日常招呼","m":"謝謝你","t":"多謝你","k":"to-siā lí"},{"c":"日常招呼","m":"不好意思，借過一下","t":"失禮，借過一下","k":"sit-lé,tsioh-kuè-tsi̍t-ē"},{"c":"日常招呼","m":"你吃飽了嗎？","t":"你食飽未？","k":"Lí tsia̍h-pá bē?"},{"c":"日常招呼","m":"我先走了，明天見","t":"我先走矣，明仔載見","k":"guá sing tsáu-ah,bîn-á-tsài kìnn"},{"c":"日常招呼","m":"最近忙不忙？","t":"上近有無閒？","k":"siōng kīn ū bô-îng?"},{"c":"日常招呼","m":"慢慢來，不要急","t":"沓沓仔來，毋免趕","k":"Ta̍uh-ta̍uh-á lâi,m̄-bián kuánn"},{"c":"日常招呼","m":"沒關係，不要緊","t":"無要緊","k":"bô-iàu-kín"},{"c":"買東西","m":"這個多少錢？","t":"這偌濟錢？","k":"tse guā-tsē tsînn?"},{"c":"買東西","m":"太貴了，便宜一點","t":"傷貴矣，俗一點仔","k":"siunn kuì ah,sio̍k tsi̍t-tiám-á"},{"c":"買東西","m":"我要這個，包起來","t":"我欲這个，包起來","k":"guá beh tsit-ê,pau-khí-lâi"},{"c":"買東西","m":"可以刷卡嗎？","t":"會使刷卡無？","k":"ē-sái suat khah bô?"},{"c":"買東西","m":"有沒有大一點的？","t":"有較大个的無？","k":"ū khah tuā ê ê bô?"},{"c":"買東西","m":"老闆，算便宜一點啦","t":"頭家，算俗一點仔啦","k":"thâu-ke,sǹg sio̍k tsi̍t-tiám-á lah"},{"c":"買東西","m":"我只是看看","t":"我看一下爾爾","k":"guá khuànn-tsi̍t-ē niā-niā"},{"c":"買東西","m":"給我一個袋子","t":"予我一个橐仔","k":"hōo guá tsi̍t-ê lok-á"},{"c":"問路交通","m":"請問廁所在哪裡？","t":"請問便所在佗位？","k":"Tshiánn-mn̄g piān sóo-tsāi tó-uī?"},{"c":"問路交通","m":"往前直走就到了","t":"向前直直行就到位矣","k":"hiòng-tsiân ti̍t ti̍t-kiânn tō kàu-uī ah"},{"c":"問路交通","m":"在下一個路口右轉","t":"佇後一个路口斡正爿","k":"tī āu tsi̍t-ê lōo-kháu uat tsiànn-pîng"},{"c":"問路交通","m":"這裡可以停車嗎？","t":"遮會使停車無？","k":"Tsia ē-sái thîng-tshia bô?"},{"c":"問路交通","m":"我迷路了","t":"我行毋著路矣","k":"Guá kiânn m̄-tio̍h lōo ah"},{"c":"問路交通","m":"車站離這裡多遠？","t":"車頭離遮偌遠？","k":"Tshia-thâu lī tsia guā hn̄g?"},{"c":"問路交通","m":"過馬路要小心","t":"過大路愛細膩","k":"kuè tuā-lōo ài sè-jī"},{"c":"問路交通","m":"麻煩開慢一點","t":"麻煩開較慢一點仔","k":"mâ-huân khai khah bān tsi̍t-tiám-á"},{"c":"工廠工作","m":"這批貨今天要出","t":"這批貨今仔日愛出","k":"Tsit phue huè kin-á-ji̍t ài tshut"},{"c":"工廠工作","m":"尺寸要量準一點","t":"尺寸愛量較準一點仔","k":"tshe tshùn ài liōng khah tsún tsi̍t-tiám-á"},{"c":"工廠工作","m":"這個還沒做完","t":"這个猶未做好","k":"tsit-ê iáu-buē tsò-hó"},{"c":"工廠工作","m":"小心，不要受傷","t":"細膩，毋通著傷","k":"sè-jī,m̄-thang tio̍h-siong"},{"c":"工廠工作","m":"材料到了嗎？","t":"材料到位未？","k":"Tsâi-liāu kàu-uī buē?"},{"c":"工廠工作","m":"先休息一下再做","t":"先歇睏一下才閣做","k":"sing hioh-khùn-tsi̍t-ē Tsiah-koh tsò"},{"c":"工廠工作","m":"這個規格不對","t":"這个規格毋著","k":"tsit-ê kui-keh m̄-tio̍h"},{"c":"工廠工作","m":"明天早上八點開工","t":"明仔載早起八點開工","k":"bîn-á-tsài tsái-khí peh tiám khai-kang"},{"c":"吃飯生活","m":"我們現在要去哪裡吃飯？","t":"咱這馬欲去佗位食飯？","k":"Lán tsit-má beh khì tó-uī tsia̍h-pn̄g?"},{"c":"吃飯生活","m":"我肚子餓了","t":"我腹肚枵矣","k":"Guá pak-tóo-iau ah"},{"c":"吃飯生活","m":"這家店很好吃","t":"這間店誠好食","k":"Tsit king tiàm tsiânn hó-tsia̍h"},{"c":"吃飯生活","m":"不要太辣","t":"毋通傷辣","k":"m̄-thang siunn la̍h"},{"c":"吃飯生活","m":"給我一碗牛肉麵","t":"予我一碗牛肉麵","k":"hōo guá tsi̍t uánn gû-bah-mī"},{"c":"吃飯生活","m":"喝杯茶，休息一下","t":"啉杯茶，歇睏一下","k":"lim pue tê,hioh-khùn-tsi̍t-ē"},{"c":"吃飯生活","m":"今天天氣很熱","t":"今仔日天氣誠熱","k":"Kin-á-ji̍t thinn-khì tsiânn jua̍h"},{"c":"吃飯生活","m":"下雨了，記得帶傘","t":"落雨矣，愛記得紮雨傘","k":"Lo̍h-hōo ah,ài kì-tit tsah hōo-suànn"},{"c":"日常對話","m":"我身體不舒服","t":"我身軀無爽快","k":"Guá sin-khu bô-sóng-khuài"},{"c":"日常對話","m":"你要早點休息","t":"你愛較早歇睏","k":"lí ài khah-tsá hioh-khùn"},{"c":"日常對話","m":"慢慢說，我聽不懂","t":"沓沓仔講，我聽無","k":"ta̍uh-ta̍uh-á kóng,guá thiann-bô"},{"c":"日常對話","m":"你說什麼？我沒聽清楚","t":"你講啥？我無聽清楚","k":"Lí kóng siánn?Guá bô-thiann tshing-tshó"},{"c":"日常對話","m":"我明天再來","t":"我明仔載閣來","k":"guá bîn-á-tsài koh-lâi"},{"c":"日常對話","m":"這件事交給我","t":"這件代誌交予我","k":"tsit-kiānn tāi-tsì kau hōo guá"},{"c":"日常對話","m":"有問題就打電話給我","t":"有問題就敲電話予我","k":"ū-būn-tê tō khà-tiān-uē hōo guá"},{"c":"日常對話","m":"祝你身體健康","t":"祝你身軀勇健","k":"Tsiok lí sin-khu ióng-kiānn"}];
+var CATS = ["全部","日常招呼","買東西","問路交通","工廠工作","吃飯生活","日常對話"];
+
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function byCat(cat){ return cat==="全部" ? PHRASES : PHRASES.filter(function(p){ return p.c===cat; }); }
+
+/* ---------- 台語語音播放（意傳科技媠聲） ---------- */
+var audio = new Audio();
+audio.preload = "auto";
+var playingKey = null, playingBtn = null, playingLabel = "";
+
+function setStatus(msg){ $("status").textContent = msg || ""; }
+function resetBtn(){
+  if(playingBtn){ playingBtn.disabled=false; playingBtn.innerHTML = playingLabel; }
+  playingKey=null; playingBtn=null; playingLabel="";
+}
+audio.addEventListener("ended", resetBtn);
+audio.addEventListener("error", function(){
+  if(playingKey){ setStatus("這一句暫時播不出來：免費展示服務每分鐘限量合成，等一下再按一次。"); }
+  resetBtn();
+});
+
+var speakerSvg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+function playPhrase(p, btn, rate){
+  var key = p.k + "@" + rate;
+  if(playingKey === key){ audio.pause(); resetBtn(); setStatus(""); return; }
+  resetBtn();
+  playingKey = key; playingBtn = btn; playingLabel = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = "合成台語中…";
+  setStatus("");
+  audio.src = "https://hapsing.ithuan.tw/bangtsam?taibun=" + encodeURIComponent(p.k);
+  audio.playbackRate = rate;
+  var done = false;
+  audio.oncanplay = function(){
+    audio.playbackRate = rate;
+    if(!done && playingKey===key){ btn.disabled=false; btn.innerHTML = "■ 停止"; }
+  };
+  var pr = audio.play();
+  if(pr && pr.catch){
+    pr.catch(function(){
+      if(playingKey===key){
+        setStatus("這一句暫時播不出來：免費展示服務每分鐘限量合成，等一下再按一次。");
+        resetBtn();
+      }
+    });
+  }
+  audio.onplaying = function(){ done=true; audio.playbackRate = rate; };
+}
+
+function makePlayBtn(p, slow){
+  var b = document.createElement("button");
+  b.className = "play" + (slow ? " slow" : "");
+  b.innerHTML = speakerSvg + (slow ? "慢速" : "台語播放");
+  b.setAttribute("aria-label", (slow ? "慢速播放台語：" : "播放台語：") + p.t);
+  b.addEventListener("click", function(){ playPhrase(p, b, slow ? 0.7 : 1); });
+  return b;
+}
+
+/* ---------- 分頁 ---------- */
+var tabBtns = document.querySelectorAll(".tabs button");
+tabBtns.forEach(function(btn){
+  btn.addEventListener("click", function(){
+    tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b===btn ? "true" : "false"); });
+    ["list","flash","quiz"].forEach(function(name){
+      $("panel-"+name).hidden = name !== btn.dataset.tab;
+    });
+    audio.pause(); resetBtn(); setStatus("");
+  });
+});
+
+/* ---------- 分類 chips ---------- */
+function buildChips(el, onPick){
+  CATS.forEach(function(cat, i){
+    var b = document.createElement("button");
+    b.textContent = cat;
+    b.setAttribute("aria-pressed", i===0 ? "true" : "false");
+    b.addEventListener("click", function(){
+      el.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      onPick(cat);
+    });
+    el.appendChild(b);
+  });
+}
+
+/* ---------- 常用句清單 ---------- */
+var listCat = "全部";
+function renderList(){
+  var q = $("searchInput").value.trim();
+  var items = byCat(listCat).filter(function(p){
+    return !q || p.m.indexOf(q) >= 0 || p.t.indexOf(q) >= 0;
+  });
+  var grid = $("phraseGrid");
+  grid.innerHTML = "";
+  items.forEach(function(p){
+    var card = document.createElement("article");
+    card.className = "card";
+    var cat = document.createElement("div"); cat.className="cat"; cat.textContent = p.c;
+    var man = document.createElement("div"); man.className="man"; man.textContent = "國語：" + p.m;
+    var tai = document.createElement("div"); tai.className="tai serif"; tai.textContent = p.t;
+    var row = document.createElement("div"); row.className="row";
+    row.appendChild(makePlayBtn(p,false));
+    row.appendChild(makePlayBtn(p,true));
+    card.appendChild(cat); card.appendChild(man); card.appendChild(tai); card.appendChild(row);
+    grid.appendChild(card);
+  });
+  $("listEmpty").hidden = items.length > 0;
+  $("listCount").textContent = "共 " + items.length + " 句" + (q ? "（搜尋「"+q+"」）" : "");
+}
+$("searchInput").addEventListener("input", renderList);
+buildChips($("catChips"), function(cat){ listCat = cat; renderList(); });
+renderList();
+
+/* ---------- 閃卡 ---------- */
+var flashDeck = shuffle(PHRASES), flashIdx = 0, flashShown = false;
+function renderFlash(){
+  var p = flashDeck[flashIdx];
+  var card = $("flashCard");
+  card.innerHTML = "";
+  var cat = document.createElement("div"); cat.className="cat"; cat.textContent = p.c;
+  var q = document.createElement("div"); q.className="q"; q.textContent = p.m;
+  card.appendChild(cat); card.appendChild(q);
+  if(flashShown){
+    var a = document.createElement("div"); a.className="a serif"; a.textContent = p.t;
+    card.appendChild(a);
+  } else {
+    var h = document.createElement("div"); h.className="hint"; h.textContent = "先自己唸唸看，點卡片看台語答案";
+    card.appendChild(h);
+  }
+  $("flashPos").textContent = "第 " + (flashIdx+1) + " / " + flashDeck.length + " 張";
+  $("flashBar").style.width = ((flashIdx+1)/flashDeck.length*100) + "%";
+}
+$("flashCard").addEventListener("click", function(){ flashShown = !flashShown; renderFlash(); });
+$("flashPrev").addEventListener("click", function(){ flashIdx = (flashIdx-1+flashDeck.length)%flashDeck.length; flashShown=false; renderFlash(); });
+$("flashNext").addEventListener("click", function(){ flashIdx = (flashIdx+1)%flashDeck.length; flashShown=false; renderFlash(); });
+$("flashShuffle").addEventListener("click", function(){ flashDeck = shuffle(flashDeck); flashIdx=0; flashShown=false; renderFlash(); });
+$("flashPlay").addEventListener("click", function(){ flashShown=true; renderFlash(); playPhrase(flashDeck[flashIdx], this, 1); });
+$("flashSlow").addEventListener("click", function(){ flashShown=true; renderFlash(); playPhrase(flashDeck[flashIdx], this, 0.7); });
+buildChips($("flashChips"), function(cat){ flashDeck = shuffle(byCat(cat)); flashIdx=0; flashShown=false; renderFlash(); });
+renderFlash();
+
+/* ---------- 測驗 ---------- */
+var quizCat = "全部", quizRight = null, quizAnswered = false;
+var quizTotal = 0, quizCorrect = 0, quizStreak = 0;
+function newQuiz(){
+  var pool = byCat(quizCat);
+  quizRight = pool[Math.floor(Math.random()*pool.length)];
+  var others = shuffle(PHRASES.filter(function(p){ return p.t !== quizRight.t; })).slice(0,3);
+  var opts = shuffle(others.concat([quizRight]));
+  quizAnswered = false;
+  $("quizCat").textContent = quizRight.c;
+  $("quizQ").textContent = quizRight.m;
+  $("quizFeedback").textContent = "";
+  $("quizPlay").hidden = true;
+  $("quizNext").hidden = true;
+  var box = $("quizOpts");
+  box.innerHTML = "";
+  opts.forEach(function(p){
+    var b = document.createElement("button");
+    b.textContent = p.t;
+    b.addEventListener("click", function(){
+      if(quizAnswered) return;
+      quizAnswered = true;
+      quizTotal++;
+      var ok = p.t === quizRight.t;
+      if(ok){ quizCorrect++; quizStreak++; } else { quizStreak = 0; }
+      box.querySelectorAll("button").forEach(function(x){
+        x.disabled = true;
+        if(x.textContent === quizRight.t) x.classList.add("right");
+      });
+      if(!ok) b.classList.add("wrong");
+      $("quizFeedback").textContent = ok
+        ? "答對了！台語就是「" + quizRight.t + "」"
+        : "差一點，正確台語是「" + quizRight.t + "」";
+      $("quizFeedback").style.color = ok ? "var(--good)" : "var(--bad)";
+      $("quizPlay").hidden = false;
+      $("quizNext").hidden = false;
+      renderQuizScore();
+    });
+    box.appendChild(b);
+  });
+  renderQuizScore();
+}
+function renderQuizScore(){
+  $("quizScore").textContent = quizTotal ? ("答對 " + quizCorrect + " / " + quizTotal + " 題") : "還沒開始作答";
+  $("quizStreak").textContent = quizStreak >= 2 ? ("連對 " + quizStreak + " 題") : "";
+}
+$("quizNext").addEventListener("click", newQuiz);
+$("quizPlay").addEventListener("click", function(){ playPhrase(quizRight, this, 1); });
+buildChips($("quizChips"), function(cat){ quizCat = cat; newQuiz(); });
+newQuiz();
+</script>
+</body>
+</html>
